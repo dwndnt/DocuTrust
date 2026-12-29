@@ -1,7 +1,10 @@
 .git
 .github
-.streamlit
+docs
+legacy
+site
 __pycache__
+node_modules
 *.pyc
 *.pdf
 *.p12

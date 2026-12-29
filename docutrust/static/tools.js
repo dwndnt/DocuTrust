@@ -16,9 +16,3 @@ if(convert) convert.onclick=()=>{
   const form=new FormData();form.append("file",file);form.append("target",document.getElementById("target").value);
   postDownload("/api/convert",form,document.getElementById("status"));
 };
-const compress=document.getElementById("compress");
-if(compress) compress.onclick=()=>{
-  const file=document.getElementById("file").files[0];if(!file){alert("Pilih PDF terlebih dahulu.");return;}
-  const form=new FormData();form.append("file",file);
-  postDownload("/api/compress",form,document.getElementById("status"));
-};

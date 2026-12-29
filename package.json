@@ -1,0 +1,21 @@
+{
+  "name": "docutrust",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:signing": "node scripts/build-signing.mjs",
+    "test:signing": "node --test tests/signing.test.mjs"
+  },
+  "dependencies": {
+    "@libpdf/core": "0.5.4",
+    "@peculiar/x509": "3.1.1",
+    "pdfjs-dist": "6.5.438",
+    "reflect-metadata": "0.2.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

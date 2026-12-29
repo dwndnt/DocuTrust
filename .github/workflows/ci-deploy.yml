@@ -19,10 +19,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install document tools
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Build and test client-side signing
+        run: |
+          npm ci
+          npm run build:signing
+          npm run test:signing
+
+      - name: Install office conversion tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libreoffice ghostscript
+          sudo apt-get install -y libreoffice
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -36,7 +48,10 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Compile application
-        run: python -m compileall -q app.py i18n.py
+        run: python -m compileall -q app.py docutrust scripts tests
+
+      - name: Verify client-generated PAdES and tamper detection
+        run: python tests/test_client_signing.py
 
       - name: Build Docker image
         run: docker build -t docutrust:test .

@@ -11,36 +11,67 @@ const signaturePreview=document.getElementById("signaturePreview");
 const placementLayer=document.getElementById("placementLayer");
 const placementList=document.getElementById("placementList");
 const status=document.getElementById("status");
+const serverFallback=document.getElementById("serverFallback");
 
 let pdfInfo=null,signatureBlob=null,zoom=1;
 let position={x:70,y:82};
 let placements=[];
 let textFields=[];
+let clientMode=Boolean(window.DocuTrustSigning);
 
 function setStatus(message,kind=""){status.textContent=message;status.className="status "+kind;}
 
-pdfFile.onchange=async()=>{
-  const file=pdfFile.files[0];if(!file)return;
+async function loadPdfFromServer(file){
   const form=new FormData();form.append("file",file);
   setStatus(window.DOCUTRUST_I18N?.reading||"Membaca PDF...");
   const response=await fetch("/api/pdf/info",{method:"POST",body:form});
   const data=await response.json();
-  if(!response.ok){setStatus(data.error,"error");return;}
+  if(!response.ok)throw new Error(data.error||"PDF tidak dapat dibaca.");
   pdfInfo=data;placements=[];renderPlacementList();
+  textFields=[];renderTextList();
   pageNumber.innerHTML="";
   for(let i=1;i<=data.pages;i++){const option=document.createElement("option");option.value=i;option.textContent=`${i} dari ${data.pages}`;pageNumber.appendChild(option);}
   document.getElementById("documentTitle").textContent=file.name;
   position={x:70,y:82};await renderPage();
   setStatus(`${data.pages} halaman siap diposisikan.`,"success");
+}
+
+pdfFile.onchange=async()=>{
+  const file=pdfFile.files[0];if(!file)return;
+  placements=[];textFields=[];renderPlacementList();renderTextList();
+  if(serverFallback)serverFallback.hidden=true;
+  pageNumber.innerHTML="";
+  clientMode=Boolean(window.DocuTrustSigning);
+  if(!clientMode){
+    setStatus("Penandatanganan client-side tidak tersedia. Pilih jalur server jika bersedia mengunggah PDF.","error");
+    if(serverFallback)serverFallback.hidden=false;
+    return;
+  }
+  try{
+    setStatus(window.DOCUTRUST_I18N?.reading||"Membaca PDF...");
+    pdfInfo=await window.DocuTrustSigning.loadDocument(file);
+    for(let i=1;i<=pdfInfo.pages;i++){const option=document.createElement("option");option.value=i;option.textContent=`${i} dari ${pdfInfo.pages}`;pageNumber.appendChild(option);}
+    document.getElementById("documentTitle").textContent=file.name;
+    position={x:70,y:82};await renderPage();
+    setStatus(`${pdfInfo.pages} halaman siap diposisikan.`,"success");
+  }catch(error){
+    setStatus(error.message||"PDF tidak dapat dibaca.","error");
+    if(serverFallback)serverFallback.hidden=!clientMode;
+  }
 };
 
 async function renderPage(){
   if(!pdfInfo||!pdfFile.files[0])return;
-  const form=new FormData();form.append("file",pdfFile.files[0]);form.append("page",pageNumber.value);form.append("scale",String(1.25*zoom));
-  setStatus("Memuat halaman...");
-  const response=await fetch("/api/pdf/page",{method:"POST",body:form});
-  const data=await response.json();
-  if(!response.ok){setStatus(data.error,"error");return;}
+  let data;
+  if(clientMode){
+    data=await window.DocuTrustSigning.renderPage(Number(pageNumber.value),1.25*zoom);
+  }else{
+    const form=new FormData();form.append("file",pdfFile.files[0]);form.append("page",pageNumber.value);form.append("scale",String(1.25*zoom));
+    setStatus("Memuat halaman...");
+    const response=await fetch("/api/pdf/page",{method:"POST",body:form});
+    data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Pratinjau PDF gagal.");
+  }
   emptyState.hidden=true;pdfPage.hidden=false;
   pdfImage.onload=()=>updateBoxes();
   pdfImage.src=data.image;
@@ -124,7 +155,10 @@ function updateSignButton(){
   document.getElementById("signPdf").disabled=!pdfFile.files[0]||!hasContent||!hasSignatureReady;
 }
 pdfImage.addEventListener("load",updateBoxes);
-pageNumber.onchange=renderPage;
+pageNumber.onchange=()=>renderPage().catch(error=>{
+  setStatus(error.message||"Pratinjau PDF gagal.","error");
+  if(serverFallback)serverFallback.hidden=!clientMode;
+});
 boxWidth.onchange=updateBoxes;
 boxHeight.onchange=updateBoxes;
 
@@ -222,8 +256,8 @@ document.getElementById("addText").onclick=()=>{
   setStatus("Teks ditambahkan pada halaman. Klik dua kali teks untuk mengedit.","success");
 };
 
-document.getElementById("zoomIn").onclick=async()=>{zoom=Math.min(1.6,zoom+.1);document.getElementById("zoomValue").textContent=Math.round(zoom*100)+"%";await renderPage();};
-document.getElementById("zoomOut").onclick=async()=>{zoom=Math.max(.7,zoom-.1);document.getElementById("zoomValue").textContent=Math.round(zoom*100)+"%";await renderPage();};
+document.getElementById("zoomIn").onclick=async()=>{zoom=Math.min(1.6,zoom+.1);document.getElementById("zoomValue").textContent=Math.round(zoom*100)+"%";try{await renderPage();}catch(error){setStatus(error.message||"Pratinjau PDF gagal.","error");if(serverFallback)serverFallback.hidden=!clientMode;}};
+document.getElementById("zoomOut").onclick=async()=>{zoom=Math.max(.7,zoom-.1);document.getElementById("zoomValue").textContent=Math.round(zoom*100)+"%";try{await renderPage();}catch(error){setStatus(error.message||"Pratinjau PDF gagal.","error");if(serverFallback)serverFallback.hidden=!clientMode;}};
 
 document.querySelectorAll(".tab").forEach(tab=>tab.onclick=()=>{
   document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));tab.classList.add("active");
@@ -292,26 +326,70 @@ document.getElementById("signatureUpload").onchange=e=>{
   };image.src=url;
 };
 
-document.getElementById("signPdf").onclick=async()=>{
-  if(!pdfFile.files[0]){setStatus("Unggah PDF terlebih dahulu.","error");return;}
-  if(!signatureBlob&&!textFields.length){setStatus("Tambahkan tanda tangan atau teks terlebih dahulu.","error");return;}
-  if(signatureBlob&&placements.length===0){setStatus("Tambahkan minimal satu posisi untuk tanda tangan.","error");return;}
+function downloadPdf(blob,fileName){
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download=fileName;
+  link.style.display="none";
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove();},1000);
+}
+
+async function signWithServer(){
   const form=new FormData();
   form.append("pdf",pdfFile.files[0]);
   if(signatureBlob)form.append("signature",signatureBlob,"signature.png");
   form.append("name",signerName.value);
   form.append("placements",JSON.stringify(placements));
   form.append("text_fields",JSON.stringify(textFields));
-  setStatus("Membuat kunci ephemeral dan menandatangani PAdES...");
+  setStatus("Mengunggah PDF ke server dan menandatangani PAdES...");
   const response=await fetch("/api/sign",{method:"POST",body:form});
-  if(!response.ok){const data=await response.json().catch(()=>({error:"Penandatanganan gagal."}));setStatus(data.error,"error");return;}
-  const blob=await response.blob();
-  const link=document.createElement("a");
-  link.href=URL.createObjectURL(blob);
-  link.download="signed-"+pdfFile.files[0].name;
-  link.style.display="none";
-  document.body.appendChild(link);
-  link.click();
-  setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove();},1000);
+  if(!response.ok){
+    const data=await response.json().catch(()=>({error:"Penandatanganan gagal."}));
+    throw new Error(data.error||"Penandatanganan gagal.");
+  }
+  downloadPdf(await response.blob(),"signed-"+pdfFile.files[0].name);
   setStatus("PDF berhasil ditandatangani dengan PAdES ephemeral.","success");
+}
+
+document.getElementById("signPdf").onclick=async()=>{
+  if(!pdfFile.files[0]){setStatus("Unggah PDF terlebih dahulu.","error");return;}
+  if(!signatureBlob&&!textFields.length){setStatus("Tambahkan tanda tangan atau teks terlebih dahulu.","error");return;}
+  if(signatureBlob&&placements.length===0){setStatus("Tambahkan minimal satu posisi untuk tanda tangan.","error");return;}
+  if(!clientMode){
+    try{await signWithServer();}
+    catch(error){setStatus(error.message||"Penandatanganan gagal.","error");}
+    return;
+  }
+  try{
+    setStatus("Menandatangani PDF di browser dengan kunci ephemeral...");
+    const result=await window.DocuTrustSigning.signDocument({
+      signatureBlob,
+      placements,
+      textFields,
+      signerName:signerName.value,
+    });
+    downloadPdf(new Blob([result.bytes],{type:"application/pdf"}),"signed-"+pdfFile.files[0].name);
+    if(result.warnings.length){
+      setStatus(`PDF ditandatangani di browser. Peringatan: ${result.warnings.join("; ")}`,"warning");
+    }else{
+      setStatus("PDF berhasil ditandatangani di browser dengan PAdES ephemeral.","success");
+    }
+  }catch(error){
+    setStatus(error.message||"Penandatanganan client-side gagal.","error");
+    if(serverFallback)serverFallback.hidden=false;
+  }
+};
+
+if(serverFallback)serverFallback.onclick=async()=>{
+  const file=pdfFile.files[0];if(!file)return;
+  clientMode=false;
+  serverFallback.hidden=true;
+  try{
+    await loadPdfFromServer(file);
+    setStatus("Mode server aktif. PDF akan diunggah saat ditandatangani.","warning");
+  }catch(error){
+    setStatus(error.message||"Jalur server tidak dapat membaca PDF.","error");
+  }
 };

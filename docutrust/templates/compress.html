@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>{{ t('compression') }} - DocuTrust</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo">
+    </a>
+    <a class="topbar-tool-link" href="/sign">{{ t('sign_title') }}</a>
+    <select class="language-picker-select" aria-label="Language" onchange="window.location.href='/set-language/'+this.value">
+      {% for code, language in languages.items() %}
+      <option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>
+      {% endfor %}
+    </select>
+  </header>
+  <main class="container narrow">
+    <a class="back" href="/">{{ t('back') }}</a>
+    <div class="page-heading">
+      <div class="tool-icon">⇩</div>
+      <div><p class="eyebrow">{{ t('compress') }}</p><div class="page-title-row"><h1>{{ t('compression') }}</h1><span class="tool-status status-beta">{{ t('beta') }}</span></div></div>
+    </div>
+    <section
+      class="panel"
+      id="compressionApp"
+      data-local-note="{{ t('compress_local_note') }}"
+      data-signature-warning="{{ t('compress_signature_warning') }}"
+      data-file-error="{{ t('compress_file_error') }}"
+      data-running="{{ t('compress_running') }}"
+      data-error-prefix="{{ t('compress_error_prefix') }}"
+      data-result-smaller="{{ t('compress_result_smaller') }}"
+      data-result-larger="{{ t('compress_result_larger') }}"
+    >
+      <p class="compression-note">{{ t('compress_local_note') }}</p>
+      <label class="dropzone compress-dropzone" id="dropzone" for="file">
+        <input id="file" type="file" accept="application/pdf,.pdf">
+        <span class="drop-icon">↑</span>
+        <strong>{{ t('compress_choose_file') }}</strong>
+        <small>{{ t('compress_file_limit') }}</small>
+      </label>
+      <div class="compression-file" id="fileSummary" hidden>
+        <div>
+          <strong id="fileName"></strong>
+          <small id="fileSize"></small>
+        </div>
+        <button class="secondary" type="button" id="removeFile">{{ t('compress_change_file') }}</button>
+      </div>
+      <label class="compression-label" for="quality">{{ t('compress_quality') }}</label>
+      <select id="quality">
+        <option value="/screen">{{ t('compress_quality_screen') }}</option>
+        <option value="/ebook" selected>{{ t('compress_quality_ebook') }}</option>
+        <option value="/printer">{{ t('compress_quality_printer') }}</option>
+        <option value="/prepress">{{ t('compress_quality_prepress') }}</option>
+      </select>
+      <p class="compression-warning">{{ t('compress_signature_warning') }}</p>
+      <div class="compression-progress" id="progress" hidden>
+        <progress aria-label="{{ t('compress_running') }}"></progress>
+        <span id="progressText">{{ t('compress_running') }}</span>
+      </div>
+      <div class="compression-result" id="result" hidden>
+        <p id="resultText" role="status"></p>
+        <a class="primary download-link" id="download" href="#" download>{{ t('compress_download') }}</a>
+      </div>
+      <button class="primary" id="compress" type="button" disabled>{{ t('compress_button') }}</button>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer class="app-footer">{{ t('credit') }} Dewan Dinata (@dwndnt) · 2026 · DocuTrust {{ t('version') }} 1.0.0</footer>
+  <script src="/static/compress.js"></script>
+</body>
+</html>

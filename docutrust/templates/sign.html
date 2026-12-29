@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="{{ locale }}">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Tanda tangan PDF - DocuTrust</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
-    <select class="language-picker-select" aria-label="Language" onchange="window.location.href='/set-language/'+this.value">
+    <select class="language-picker-select" aria-label="Language" onchange="window.location.href='{{ language_switch_prefix }}'+this.value+'{{ language_switch_suffix }}'">
       {% for code, language in languages.items() %}<option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>{% endfor %}
     </select>
   </header>
   <main class="container sign-container">
     <a class="back" href="/">{{ t('back') }}</a>
-    <div class="page-heading"><div class="tool-icon">✎</div><div><p class="eyebrow">{{ t('sign_eyebrow') }}</p><h1>{{ t('sign_title') }}</h1></div></div>
+    <div class="page-heading"><div class="tool-icon">✎</div><div><p class="eyebrow">{{ t('sign_eyebrow') }}</p><div class="page-title-row"><h1>{{ t('sign_title') }}</h1><span class="tool-status status-beta">{{ t('beta') }}</span></div></div></div>
     <section class="sign-layout">
       <aside class="panel controls">
         <h2>{{ t('sign_settings') }}</h2>
@@ -39,6 +39,7 @@
         <button class="secondary placement-button" id="addText">{{ t('add_text') }}</button>
         <div class="placement-list" id="textList"></div>
         <button class="primary sign-button" id="signPdf" disabled>{{ t('sign_button') }}</button>
+        {% if server_fallback_available %}<button class="secondary sign-button" id="serverFallback" hidden>{{ t('server_fallback') }}</button>{% endif %}
         <div id="status" class="status"></div>
       </aside>
       <section class="panel canvas-panel">
@@ -57,6 +58,8 @@
       add_text_first: "{{ 'Masukkan teks yang ingin ditambahkan.' if locale == 'id' else 'Enter text to add.' }}"
     };
   </script>
-  <script src="/static/sign.js"></script>
+  <script>window.DOCUTRUST_STATIC_ROOT="{{ static_root }}";</script>
+  {% if signing_bundle_available %}<script src="{{ static_root }}sign-client.bundle.js"></script>{% endif %}
+  <script src="{{ static_root }}sign.js"></script>
 </body>
 </html>
