@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tanda tangan PDF - DocuTrust</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
+    <select class="language-picker-select" aria-label="Language" onchange="window.location.href='/set-language/'+this.value">
+      {% for code, language in languages.items() %}<option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>{% endfor %}
+    </select>
+  </header>
+  <main class="container sign-container">
+    <a class="back" href="/">{{ t('back') }}</a>
+    <div class="page-heading"><div class="tool-icon">✎</div><div><p class="eyebrow">{{ t('sign_eyebrow') }}</p><h1>{{ t('sign_title') }}</h1></div></div>
+    <section class="sign-layout">
+      <aside class="panel controls">
+        <h2>{{ t('sign_settings') }}</h2>
+        <label>{{ t('pdf_file') }}<input id="pdfFile" type="file" accept=".pdf"></label>
+        <div class="ephemeral-card"><strong>{{ t('ephemeral') }}</strong><p>{{ t('ephemeral_desc') }}</p></div>
+        <label>{{ t('signer_name') }}<input id="signerName" type="text" placeholder="{{ t('signer_name') }}"></label>
+        <div class="form-row"><label>{{ t('page') }}<select id="pageNumber"></select></label></div>
+        <div class="form-row"><label>{{ t('width') }}<select id="boxWidth"><option>15</option><option selected>25</option><option>35</option><option>45</option></select></label><label>{{ t('height') }}<select id="boxHeight"><option>6</option><option selected>8</option><option>12</option><option>16</option></select></label></div>
+        <h2>{{ t('signature') }}</h2>
+        <div class="signature-tabs"><button class="tab active" data-tab="draw">{{ t('draw') }}</button><button class="tab" data-tab="upload">{{ t('upload') }}</button></div>
+        <div id="drawPanel"><canvas id="signaturePad" width="420" height="150"></canvas><button class="secondary" id="clearPad">{{ t('clear') }}</button></div>
+        <div id="uploadPanel" hidden><label class="upload-small"><input id="signatureUpload" type="file" accept="image/png,image/jpeg,image/webp">Pilih gambar tanda tangan</label><img id="uploadPreview" alt="Pratinjau tanda tangan" hidden></div>
+        <button class="primary" id="useSignature">{{ t('use_signature') }}</button>
+        <button class="secondary placement-button" id="addPlacement">{{ t('add_position') }}</button>
+        <div class="placement-list" id="placementList"></div>
+        <h2>{{ t('text') }}</h2>
+        <label>{{ t('text_content') }}<textarea id="textContent" rows="3"></textarea></label>
+        <div class="form-row">
+          <label>{{ t('text_size') }}<select id="textSize"><option>8</option><option selected>10</option><option>12</option><option>14</option><option>18</option></select></label>
+          <label>{{ t('text_color') }}<select id="textColor"><option value="#172033">—</option><option value="#2563eb">—</option><option value="#b42318">—</option></select></label>
+        </div>
+        <button class="secondary placement-button" id="addText">{{ t('add_text') }}</button>
+        <div class="placement-list" id="textList"></div>
+        <button class="primary sign-button" id="signPdf" disabled>{{ t('sign_button') }}</button>
+        <div id="status" class="status"></div>
+      </aside>
+      <section class="panel canvas-panel">
+        <div class="canvas-toolbar"><div><strong id="documentTitle">{{ t('no_document') }}</strong><small id="pageLabel">{{ t('upload_pdf') }}</small></div><div class="zoom-controls"><button id="zoomOut">−</button><span id="zoomValue">100%</span><button id="zoomIn">+</button></div></div>
+        <div class="pdf-stage" id="pdfStage"><div class="empty-state" id="emptyState"><span>PDF</span><strong>{{ t('no_document') }}</strong><p>{{ t('upload_pdf') }}</p></div><div class="pdf-page" id="pdfPage" hidden><img id="pdfImage" alt="PDF"><div id="placementLayer"></div><div id="signatureBox" hidden><img id="signaturePreview" alt="{{ t('signature') }}"></div></div></div>
+      </section>
+    </section>
+  </main>
+  <footer class="app-footer">{{ t('credit') }} Dewan Dinata (@dwndnt) · 2026 · DocuTrust {{ t('version') }} 1.0.0</footer>
+  <script>
+    window.DOCUTRUST_I18N = {
+      reading: "{{ 'Membaca PDF...' if locale == 'id' else 'Reading PDF...' }}",
+      ready_pages: "{{ 'halaman siap diposisikan.' if locale == 'id' else 'pages ready for positioning.' }}",
+      upload_first: "{{ 'Unggah PDF terlebih dahulu.' if locale == 'id' else 'Upload a PDF first.' }}",
+      success_signed: "{{ 'PDF berhasil ditandatangani.' if locale == 'id' else 'PDF signed successfully.' }}",
+      add_text_first: "{{ 'Masukkan teks yang ingin ditambahkan.' if locale == 'id' else 'Enter text to add.' }}"
+    };
+  </script>
+  <script src="/static/sign.js"></script>
+</body>
+</html>

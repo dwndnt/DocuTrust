@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DocuTrust</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="manifest" href="/static/site.webmanifest">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
+    <form class="language-picker" action="/set-language/{{ locale }}" method="get" onchange="this.submit()">
+      <label for="languageSelect" class="sr-only">Language</label>
+      <select id="languageSelect" onchange="window.location.href='/set-language/'+this.value">
+        {% for code, language in languages.items() %}
+        <option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </header>
+  <main class="container">
+    <section class="hero"><p class="eyebrow">{{ t('eyebrow') }}</p><h1>{{ t('headline') }}</h1><p>{{ t('subheadline') }}</p></section>
+    <section class="card-grid card-grid-four">
+      <a class="tool-card" href="/convert"><div class="tool-icon">↻</div><h2>{{ t('convert') }}</h2><p>{{ t('convert_desc') }}</p><span class="card-action">{{ t('convert_action') }} <b>→</b></span></a>
+      <a class="tool-card featured" href="/sign"><div class="tool-icon">✎</div><h2>{{ t('sign') }}</h2><p>{{ t('sign_desc') }}</p><span class="card-action">{{ t('sign_action') }} <b>→</b></span></a>
+      <a class="tool-card" href="/compress"><div class="tool-icon">⇩</div><h2>{{ t('compress') }}</h2><p>{{ t('compress_desc') }}</p><span class="card-action">{{ t('compress_action') }} <b>→</b></span></a>
+      <a class="tool-card" href="/verify"><div class="tool-icon">✓</div><h2>{{ t('verify') }}</h2><p>{{ t('verify_desc') }}</p><span class="card-action">{{ t('verify_action') }} <b>→</b></span></a>
+    </section>
+  </main>
+  <footer class="app-footer">{{ t('credit') }} {{ app_author }} ({{ app_handle }}) · {{ app_year }} · DocuTrust {{ t('version') }} {{ app_version }}</footer>
+</body>
+</html>

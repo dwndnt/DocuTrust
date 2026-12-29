@@ -1,0 +1,8 @@
+.git
+.github
+.streamlit
+__pycache__
+*.pyc
+*.pdf
+*.p12
+*.pfx

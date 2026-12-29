@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Periksa PDF - DocuTrust</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
+    <select class="language-picker-select" aria-label="Language" onchange="window.location.href='/set-language/'+this.value">
+      {% for code, language in languages.items() %}<option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>{% endfor %}
+    </select>
+  </header>
+  <main class="container narrow">
+    <a class="back" href="/">{{ t('back') }}</a>
+    <div class="page-heading"><div class="tool-icon">✓</div><div><p class="eyebrow">VERIFIKASI</p><h1>{{ t('verify_title') }}</h1></div></div>
+    <section class="panel verify-panel">
+      <p class="verify-copy">{{ t('verify_copy') }}</p>
+      <label class="dropzone"><input id="verifyFile" type="file" accept=".pdf"><span class="drop-icon">↑</span><strong>{{ t('select_pdf') }}</strong><small>PDF</small></label>
+      <button class="primary" id="verifyPdf" style="width:100%">{{ t('verify_button') }}</button>
+      <div id="verifyStatus" class="status"></div>
+    </section>
+  </main>
+  <footer class="app-footer">{{ t('credit') }} Dewan Dinata (@dwndnt) · 2026 · DocuTrust {{ t('version') }} 1.0.0</footer>
+  <script>
+    document.getElementById("verifyPdf").onclick=async()=>{
+      const file=document.getElementById("verifyFile").files[0],status=document.getElementById("verifyStatus");
+      if(!file){status.className="status error";status.textContent="{{ 'Pilih PDF yang akan diperiksa.' if locale == 'id' else 'Select a PDF to verify.' }}";return;}
+      const form=new FormData();form.append("file",file);status.className="status";status.textContent="{{ 'Memeriksa integritas...' if locale == 'id' else 'Checking integrity...' }}";
+      const response=await fetch("/api/verify",{method:"POST",body:form});
+      const data=await response.json();
+      status.className=data.valid?"status success":"status error";status.textContent=data.summary||"Pemeriksaan selesai.";
+    };
+  </script>
+</body>
+</html>

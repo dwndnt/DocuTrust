@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kompresi - DocuTrust</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/app.css"></head>
+<body><header class="topbar"><a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a><select class="language-picker-select" aria-label="Language" onchange="window.location.href='/set-language/'+this.value">{% for code, language in languages.items() %}<option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>{% endfor %}</select></header>
+<main class="container narrow"><a class="back" href="/">{{ t('back') }}</a><div class="page-heading"><div class="tool-icon">⇩</div><div><p class="eyebrow">{{ t('compress') }}</p><h1>{{ t('compression') }}</h1></div></div>
+<section class="panel"><label class="dropzone"><input id="file" type="file" accept=".pdf"><span class="drop-icon">↑</span><strong>Pilih atau jatuhkan PDF</strong><small>Ukuran maksimum 200 MB</small></label><button class="primary" id="compress">Kompress PDF</button><div id="status" class="status"></div></section></main>
+<footer class="app-footer">{{ t('credit') }} Dewan Dinata (@dwndnt) · 2026 · DocuTrust {{ t('version') }} 1.0.0</footer>
+<script src="/static/tools.js"></script></body></html>

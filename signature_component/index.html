@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: white; font-family: sans-serif; }
+    #page { position: relative; display: inline-block; max-width: 700px; touch-action: none; }
+    #document { display: block; width: 100%; height: auto; user-select: none; }
+    #signatureBox {
+      position: absolute; border: 3px solid #d00000; background: rgba(208,0,0,.10);
+      cursor: grab; touch-action: none; overflow: hidden;
+    }
+    #signaturePreview { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="page">
+    <img id="document" alt="PDF page preview" />
+    <div id="signatureBox"><img id="signaturePreview" alt="" /></div>
+  </div>
+  <script>
+    let args = {};
+    let dragging = false;
+    let offsetX = 0, offsetY = 0;
+
+    function send(type, data) { window.parent.postMessage(Object.assign({isStreamlitMessage:true,type:type},data||{}),"*"); }
+    function setHeight() { send("streamlit:setFrameHeight",{height:document.documentElement.scrollHeight+20}); }
+    function setValue(value) { send("streamlit:setComponentValue",{value:value,dataType:"json"}); }
+    function clamp(v,min,max){ return Math.min(max,Math.max(min,v)); }
+
+    function positionBox() {
+      const img=document.getElementById("document"), box=document.getElementById("signatureBox");
+      if(!img.naturalWidth) return;
+      box.style.left=Number(args.initial_x||0)/100*img.clientWidth+"px";
+      box.style.top=Number(args.initial_y||0)/100*img.clientHeight+"px";
+      box.style.width=Number(args.width_pct||25)/100*img.clientWidth+"px";
+      box.style.height=Number(args.height_pct||8)/100*img.clientHeight+"px";
+    }
+    function publishPosition() {
+      const img=document.getElementById("document"), box=document.getElementById("signatureBox");
+      if(!img.naturalWidth) return;
+      const ir=img.getBoundingClientRect(), br=box.getBoundingClientRect();
+      setValue({x:clamp((br.left-ir.left)/ir.width*100,0,100),y:clamp((br.top-ir.top)/ir.height*100,0,100)});
+    }
+
+    const box=document.getElementById("signatureBox");
+    box.addEventListener("pointerdown",e=>{dragging=true;box.setPointerCapture(e.pointerId);const r=box.getBoundingClientRect();offsetX=e.clientX-r.left;offsetY=e.clientY-r.top;e.preventDefault();});
+    box.addEventListener("pointermove",e=>{
+      if(!dragging)return;
+      const ir=document.getElementById("document").getBoundingClientRect(),br=box.getBoundingClientRect();
+      box.style.left=clamp(e.clientX-ir.left-offsetX,0,ir.width-br.width)+"px";
+      box.style.top=clamp(e.clientY-ir.top-offsetY,0,ir.height-br.height)+"px";
+    });
+    box.addEventListener("pointerup",e=>{if(!dragging)return;dragging=false;publishPosition();e.preventDefault();});
+
+    document.getElementById("document").addEventListener("load",()=>{positionBox();setHeight();});
+    window.addEventListener("resize",()=>{positionBox();setHeight();});
+    window.addEventListener("message",e=>{
+      if(!e.data||e.data.type!=="streamlit:render")return;
+      args=e.data.args||{};
+      const img=document.getElementById("document");
+      const src="data:image/jpeg;base64,"+(args.image_data||"");
+      if(img.getAttribute("src")!==src)img.setAttribute("src",src);
+      const preview=document.getElementById("signaturePreview");
+      preview.src=args.signature_data||"";
+      positionBox();setHeight();
+    });
+    send("streamlit:componentReady",{apiVersion:1});
+  </script>
+</body>
+</html>

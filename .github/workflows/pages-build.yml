@@ -1,0 +1,15 @@
+name: GitHub Pages Information
+
+# Pages cannot execute Flask/PyMuPDF/PyHanko or LibreOffice/Ghostscript.
+# Use ci-deploy.yml to publish the container image to GHCR.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notice:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "DocuTrust requires a container host. GitHub Pages is not suitable for the signing backend."

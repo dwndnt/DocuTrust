@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="44" viewBox="0 0 214 44">
+  <rect width="44" height="44" rx="11" fill="#10213d"/>
+  <path d="M12 10h15c6 0 10 4 10 10v13H12V10z" fill="#fff"/>
+  <path d="M12 10v23h25" fill="none" stroke="#2864dc" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M18 27l5 5 11-13" fill="none" stroke="#2864dc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="30" fill="#10213d" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="23" font-weight="800">DocuTrust</text>
+</svg>

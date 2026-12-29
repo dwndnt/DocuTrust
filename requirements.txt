@@ -1,0 +1,6 @@
+PyMuPDF>=1.24
+Pillow>=10.0
+pyhanko>=0.31
+pyhanko-certvalidator>=0.26
+Flask>=3.1
+gunicorn>=23.0
