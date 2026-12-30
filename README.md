@@ -5,6 +5,8 @@
 DocuTrust is an open-source web application for working with documents while
 keeping selected PDF operations in the user's browser.
 
+**Live app:** [https://dwndnt.github.io/DocuTrust/](https://dwndnt.github.io/DocuTrust/)
+
 > **Development status: Beta / active development.** DocuTrust is not a
 > production-ready or certified digital-signature service. Features, browser
 > compatibility, and deployment guidance may change. Keep an original copy of
