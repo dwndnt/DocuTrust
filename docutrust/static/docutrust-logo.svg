@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="214" height="44" viewBox="0 0 214 44">
-  <rect width="44" height="44" rx="11" fill="#10213d"/>
-  <path d="M12 10h15c6 0 10 4 10 10v13H12V10z" fill="#fff"/>
-  <path d="M12 10v23h25" fill="none" stroke="#2864dc" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M18 27l5 5 11-13" fill="none" stroke="#2864dc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="58" y="30" fill="#10213d" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="23" font-weight="800">DocuTrust</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="44" viewBox="0 0 214 44" role="img" aria-labelledby="title desc">
+  <title id="title">DocuTrust</title>
+  <desc id="desc">A folded document forming a shield with a verification check</desc>
+  <rect width="44" height="44" rx="12" fill="#10213d"/>
+  <path d="M11 11.5h15l7 7v15H11z" fill="#ffffff"/>
+  <path d="M26 11.5v7h7" fill="#dfe8f7"/>
+  <path d="M11 11.5v22h22" fill="none" stroke="#2864dc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17.5 28l4.2 4.2 8.8-10" fill="none" stroke="#2864dc" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="30" fill="#2864dc" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="23" font-weight="800" letter-spacing="-0.8">DocuTrust</text>
 </svg>

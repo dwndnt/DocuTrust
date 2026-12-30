@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>{{ t('organize') }} - DocuTrust</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <script src="/static/theme.js"></script>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo">
+    </a>
+    <div class="topbar-actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="{{ t('theme_toggle') }}" aria-pressed="false">◐</button>
+      <select class="language-picker-select" aria-label="Language" onchange="window.location.href='{{ language_switch_prefix }}'+this.value+'{{ language_switch_suffix }}'">
+        {% for code, language in languages.items() %}
+        <option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </header>
+  <main class="container">
+    <a class="back" href="/">{{ t('back') }}</a>
+    <div class="page-heading">
+      <div class="tool-icon">▤</div>
+      <div>
+        <p class="eyebrow">{{ t('organize') }}</p>
+        <div class="page-title-row"><h1>{{ t('organize') }}</h1><span class="tool-status status-beta">{{ t('beta') }}</span></div>
+      </div>
+    </div>
+    <section class="panel organizer-panel" id="organizerApp"
+      data-error-selection="{{ t('organize_error_selection') }}"
+      data-error-file="{{ t('organize_error_file') }}"
+      data-processing="{{ t('organize_processing') }}"
+      data-merge-done="{{ t('organize_merge_done') }}"
+      data-extract-done="{{ t('organize_extract_done') }}"
+      data-error-failed="{{ t('organize_error_failed') }}"
+      data-error-unavailable="{{ t('organize_error_unavailable') }}"
+      data-page-prefix="{{ t('organize_page_prefix') }}"
+      data-page-summary="{{ t('organize_page_summary') }}"
+      data-move-up="{{ t('organize_move_up') }}"
+      data-move-down="{{ t('organize_move_down') }}"
+      data-rotate="{{ t('organize_rotate') }}"
+      data-delete="{{ t('organize_delete') }}"
+    >
+      <p class="compression-note">{{ t('organize_note') }}</p>
+      <p class="compression-warning">{{ t('organize_signature_warning') }}</p>
+      <label class="dropzone organize-dropzone" for="pdfFiles">
+        <input id="pdfFiles" type="file" accept="application/pdf,.pdf" multiple>
+        <span class="drop-icon">↑</span>
+        <strong>{{ t('organize_choose_files') }}</strong>
+        <small>{{ t('organize_file_limit') }}</small>
+      </label>
+      <p class="organizer-hint">{{ t('organize_hint') }}</p>
+      <div class="organizer-file-list" id="organizerFiles" hidden></div>
+      <div class="organizer-toolbar">
+        <span class="organizer-page-count" id="pageCount"></span>
+        <div class="organizer-actions">
+          <button class="secondary" type="button" id="extractSelected" disabled>{{ t('organize_extract_button') }}</button>
+          <button class="primary" type="button" id="downloadMerged" disabled>{{ t('organize_merge_button') }}</button>
+        </div>
+      </div>
+      <div class="organizer-empty" id="organizerEmpty">{{ t('organize_empty') }}</div>
+      <div class="organizer-page-grid" id="pageGrid" role="list"></div>
+      <div class="status" id="organizerStatus" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer class="app-footer">{{ t('credit') }} {{ app_author }} ({{ app_handle }}) · {{ app_year }} · DocuTrust {{ t('version') }} {{ app_version }}</footer>
+  <script>window.DOCUTRUST_STATIC_ROOT="{{ static_root }}";</script>
+  {% if organizer_available %}<script src="{{ static_root }}sign-client.bundle.js"></script>{% endif %}
+  <script src="{{ static_root }}organize.js"></script>
+</body>
+</html>

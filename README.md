@@ -29,13 +29,17 @@ their respective authors and are subject to their own license terms.
 | --- | --- | --- |
 | PDF signing | In the browser by default | Available |
 | PDF compression | In the browser using Ghostscript WebAssembly | Available |
+| PDF page organization | In the browser: merge, extract, reorder, delete, and rotate pages | Available |
 | Document conversion | Flask application and LibreOffice | Not available |
 | Signed-PDF verification | Flask application | Not available |
 
-The static GitHub Pages build includes the localized home page, signing, and
-compression. Conversion and PDF verification remain visible as features in
-development, but need the Flask application and are not available in that
-static build.
+The static GitHub Pages build includes the localized home page, PDF signing
+and compression, and page organization. These tools process files in the
+visitor's browser, and the interface supports a saved light/dark theme
+preference. Reordering or exporting a signed PDF can invalidate its existing
+digital signatures. Conversion and PDF verification remain visible as
+features in development, but need the Flask application and are not available
+in that static build.
 
 ### Digital-signature trust
 
@@ -138,6 +142,23 @@ To publish, set the repository's GitHub Pages source to **GitHub Actions**.
 The workflow in [`.github/workflows/pages-build.yml`](./.github/workflows/pages-build.yml)
 builds and deploys the site from `main`. The CI and container workflow is
 defined in [`.github/workflows/ci-deploy.yml`](./.github/workflows/ci-deploy.yml).
+
+## Privacy and data handling
+
+The GitHub Pages signing, page-organization, and compression tools process PDF
+contents in the visitor's browser and do not upload those documents to the
+DocuTrust application. The site stores the light/dark theme preference in the
+browser's `localStorage`; it does not store PDF contents there.
+
+GitHub provides the Pages hosting, so ordinary requests for the site and its
+assets go to GitHub. See [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
+for information about the hosting provider's data practices.
+
+The separately hosted Flask application has server-side document conversion
+and PDF verification. Using those features sends the selected document to the
+server running that application. Its optional server-signing fallback also
+sends a PDF only when the user explicitly chooses that option. For a
+self-hosted instance, consult the instance operator about its data handling.
 
 ## Docker
 

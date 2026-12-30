@@ -94,9 +94,28 @@ def convert_page():
     return render_template("convert.html", app_name=APP_NAME, app_version=APP_VERSION, app_author=APP_AUTHOR, app_handle=APP_HANDLE, app_year=APP_YEAR)
 
 
+@app.get("/docs")
+def docs_page():
+    return render_template("docs.html", app_name=APP_NAME, app_version=APP_VERSION, app_author=APP_AUTHOR, app_handle=APP_HANDLE, app_year=APP_YEAR)
+
+
 @app.get("/compress")
 def compress_page():
     return render_template("compress.html", app_name=APP_NAME, app_version=APP_VERSION, app_author=APP_AUTHOR, app_handle=APP_HANDLE, app_year=APP_YEAR)
+
+
+@app.get("/organize")
+def organize_page():
+    return render_template(
+        "organize.html",
+        app_name=APP_NAME,
+        app_version=APP_VERSION,
+        app_author=APP_AUTHOR,
+        app_handle=APP_HANDLE,
+        app_year=APP_YEAR,
+        organizer_available=(Path(app.static_folder) / "sign-client.bundle.js").is_file(),
+        static_root="/static/",
+    )
 
 
 @app.get("/sign")

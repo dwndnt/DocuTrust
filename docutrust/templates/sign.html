@@ -4,13 +4,17 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Tanda tangan PDF - DocuTrust</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
   <header class="topbar"><a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
-    <select class="language-picker-select" aria-label="Language" onchange="window.location.href='{{ language_switch_prefix }}'+this.value+'{{ language_switch_suffix }}'">
-      {% for code, language in languages.items() %}<option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>{% endfor %}
-    </select>
+    <div class="topbar-actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="{{ t('theme_toggle') }}" aria-pressed="false">◐</button>
+      <select class="language-picker-select" aria-label="Language" onchange="window.location.href='{{ language_switch_prefix }}'+this.value+'{{ language_switch_suffix }}'">
+        {% for code, language in languages.items() %}<option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>{% endfor %}
+      </select>
+    </div>
   </header>
   <main class="container sign-container">
     <a class="back" href="/">{{ t('back') }}</a>

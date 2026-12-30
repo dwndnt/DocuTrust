@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="{{ locale }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>{{ t('docs_title') }} - DocuTrust</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <script src="/static/theme.js"></script>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
+    <div class="topbar-actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="{{ t('theme_toggle') }}" aria-pressed="false">◐</button>
+      <select class="language-picker-select" aria-label="Language" onchange="window.location.href='{{ language_switch_prefix }}'+this.value+'{{ language_switch_suffix }}'">
+        {% for code, language in languages.items() %}
+        <option value="{{ code }}" {% if code == locale %}selected{% endif %}>{{ language.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </header>
+  <main class="container docs-container">
+    <a class="back" href="/">← {{ t('docs_back') }}</a>
+    <header class="docs-hero">
+      <p class="eyebrow">DOCUTRUST / TECHNICAL GUIDE</p>
+      <h1>{{ t('docs_title') }}</h1>
+      <p>{{ t('docs_intro') }}</p>
+    </header>
+    <nav class="docs-toc" aria-label="{{ t('docs_overview') }}">
+      <a href="#overview">{{ t('docs_overview') }}</a>
+      <a href="#architecture">{{ t('docs_architecture') }}</a>
+      <a href="#pages">{{ t('docs_pages') }}</a>
+      <a href="#processing">{{ t('docs_processing') }}</a>
+      <a href="#deployment">{{ t('docs_deployment') }}</a>
+      <a href="#limits">{{ t('docs_limits') }}</a>
+    </nav>
+
+    <section class="docs-section" id="overview">
+      <h2>{{ t('docs_overview') }}</h2>
+      <p>DocuTrust is a browser-first PDF toolkit built with Flask/Jinja templates and client-side JavaScript. GitHub Pages serves the static build, while the self-hosted Flask deployment provides server-backed conversion and verification endpoints.</p>
+      <dl class="docs-facts">
+        <div><dt>Application version</dt><dd>1.0.0</dd></div>
+        <div><dt>Static deployment</dt><dd>GitHub Pages</dd></div>
+        <div><dt>Server deployment</dt><dd>Flask</dd></div>
+        <div><dt>Maximum upload</dt><dd>200 MB per Flask request</dd></div>
+      </dl>
+    </section>
+
+    <section class="docs-section" id="architecture">
+      <h2>{{ t('docs_architecture') }}</h2>
+      <div class="docs-grid">
+        <article>
+          <h3>Static and server modes</h3>
+          <p>The static mode is generated from Jinja templates with <code>scripts/build_static_site.py</code>. Browser tools run entirely in JavaScript and do not send documents to a DocuTrust server. The Flask app is the source runtime for dynamic routes and optional server endpoints.</p>
+        </article>
+        <article>
+          <h3>Core dependencies</h3>
+          <p>Flask renders the pages; PyMuPDF reads, renders and modifies PDFs on the server; cryptography creates and validates self-signed certificates; PDF.js renders pages; Ghostscript WebAssembly workers support compression; and esbuild bundles browser signing code.</p>
+        </article>
+        <article>
+          <h3>Localization</h3>
+          <p><code>docutrust/i18n.py</code> defines eight locales: Indonesian, English, Malay, Chinese, Burmese, Vietnamese, Khmer, and Karo. Templates read localized text through <code>translate()</code>. Locale selection is stored in a browser cookie.</p>
+        </article>
+        <article>
+          <h3>Theme system</h3>
+          <p><code>theme.js</code> applies a persisted or system-selected theme through <code>data-theme</code>. The preference is stored in <code>localStorage</code> and does not contain document data.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="docs-section" id="pages">
+      <h2>{{ t('docs_pages') }}</h2>
+      <div class="docs-pages">
+        <article id="docs-home">
+          <h3>1. Home <code>/</code></h3>
+          <p>Introduces the privacy-first value proposition, available tools, development roadmap, usage steps, FAQs, theme/language controls, and project links.</p>
+          <ul>
+            <li>Detects the selected locale and language cookie.</li>
+            <li>Distinguishes live Beta tools from roadmap items with disabled cards.</li>
+            <li>Links to signing, page organization, compression, technical documentation, repository, issues, Instagram, and privacy information.</li>
+          </ul>
+        </article>
+        <article id="docs-sign">
+          <h3>2. PDF signature <code>/sign</code></h3>
+          <p>Loads a PDF through an ephemeral browser input, renders pages with PDF.js, creates or uploads a visual signature, and produces a signed PDF through the bundled signing library.</p>
+          <ul>
+            <li>Supports typed text and uploaded or drawn signature content.</li>
+            <li>Placement is coordinate-based and can be removed or edited on the canvas.</li>
+            <li>Browser signing uses a generated self-signed certificate and is not proof of identity.</li>
+            <li>The Flask fallback is explicitly optional and sends the PDF to the server only when that mode is selected.</li>
+          </ul>
+        </article>
+        <article id="docs-organize">
+          <h3>3. Organize PDF pages <code>/organize</code></h3>
+          <p>Loads one or more PDFs and renders thumbnails locally. The user can merge PDFs, reorder pages, rotate pages, delete pages, and extract selected pages.</p>
+          <ul>
+            <li><code>@libpdf/core</code> supplies PDF assembly operations in the browser bundle.</li>
+            <li>All selected files are held in browser memory; the static build has no upload endpoint.</li>
+            <li>The combined total file limit is 200 MB, but browser memory or worker limitations can apply earlier.</li>
+            <li>Editing any signed PDF can invalidate existing signatures; the original is preserved locally.</li>
+          </ul>
+        </article>
+        <article id="docs-compress">
+          <h3>4. Compress PDF <code>/compress</code></h3>
+          <p>Uses a Ghostscript WebAssembly worker to process PDF data in the browser. Compression quality is configurable and the result is offered as a download.</p>
+          <ul>
+            <li>A Web Worker prevents the main UI thread from handling the full workload.</li>
+            <li>The page validates file type and reports progress, warnings, and output size.</li>
+            <li>Compression can preserve or transform document structure depending on the selected engine and quality.</li>
+          </ul>
+        </article>
+        <article id="docs-convert">
+          <h3>5. Convert document <code>/convert</code> — roadmap</h3>
+          <p>This route is enabled only in the Flask runtime. It accepts DOC/DOCX/ODT/PPT/PPTX/XLS/XLSX/PDF inputs and uses LibreOffice when available. Conversion is not part of the static GitHub Pages deployment.</p>
+        </article>
+        <article id="docs-verify">
+          <h3>6. Verify PDF <code>/verify</code> — roadmap</h3>
+          <p>This route exists for server-side signature and document-change verification. Static Pages do not expose it as an available tool because the required API is server-backed.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="docs-section" id="processing">
+      <h2>{{ t('docs_processing') }}</h2>
+      <div class="docs-grid">
+        <article><h3>Browser processing</h3><p>The sign, organize, and compress tools operate in the browser on GitHub Pages. PDF and signature inputs are not sent to DocuTrust by those tools. Temporary document state is held in memory and released when the page reloads or the application state is cleared.</p></article>
+        <article><h3>Server processing</h3><p>Conversion and verification endpoints receive uploaded files in Flask temporary directories. The self-hosted server may process files locally, write temporary output, and remove the temporary directory after completion.</p></article>
+        <article><h3>Signing certificates</h3><p>Browser signing generates or imports a certificate as part of the document-signing workflow. A self-signed certificate establishes that a signature can detect later changes but does not prove an identity or trusted certificate authority chain.</p></article>
+        <article><h3>Privacy boundaries</h3><p>The static hosting provider can receive normal HTTP request metadata. Theme preference is local. Locale preference is a cookie. GitHub Pages documentation should not be interpreted as an upload guarantee for a separate, self-hosted deployment.</p></article>
+      </div>
+    </section>
+
+    <section class="docs-section" id="deployment">
+      <h2>{{ t('docs_deployment') }}</h2>
+      <ol class="docs-steps">
+        <li><strong>Install and test.</strong> Use the Python virtual environment, run Flask tests, and validate all eight locale routes.</li>
+        <li><strong>Build browser bundles.</strong> Run <code>npm run build:signing</code> to create <code>sign-client.bundle.js</code>.</li>
+        <li><strong>Generate static Pages.</strong> Run <code>python -m scripts.build_static_site</code>. The script renders home, documentation, sign, organize, compress, and locale variants into <code>site/</code>.</li>
+        <li><strong>Publish.</strong> Configure GitHub Pages to deploy from GitHub Actions and push the workflow or build output according to repository configuration.</li>
+      </ol>
+      <p class="docs-callout"><strong>Important:</strong> <code>site/</code> is generated output and should not be treated as the source of truth. Edit templates and scripts under <code>docutrust/</code> and <code>scripts/</code>, then rebuild.</p>
+    </section>
+
+    <section class="docs-section" id="limits">
+      <h2>{{ t('docs_limits') }}</h2>
+      <ul class="docs-list">
+        <li>Browser PDF tools depend on available memory, CPU, WebAssembly support, and PDF.js compatibility.</li>
+        <li>Flask request size and server disk capacity impose deployment-specific limits.</li>
+        <li>Passwords, encrypted PDFs, malformed content, and unsupported PDF structures may prevent processing.</li>
+        <li>Compression quality and signed-document behavior should be visually and cryptographically reviewed after every operation.</li>
+        <li>Conversion quality depends on LibreOffice and the installed document filters.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="app-footer">
+    <p>{{ t('credit') }} {{ app_author }} ({{ app_handle }}) · {{ app_year }} · DocuTrust {{ t('version') }} {{ app_version }}</p>
+  </footer>
+</body>
+</html>

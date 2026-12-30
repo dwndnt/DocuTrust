@@ -30,14 +30,23 @@ async function loadDocument(file) {
 
   const widths = [];
   const heights = [];
+  const rotations = [];
   for (let pageNumber = 1; pageNumber <= previewDocument.numPages; pageNumber += 1) {
     const page = await previewDocument.getPage(pageNumber);
     const viewport = page.getViewport({ scale: 1 });
     widths.push(viewport.width);
     heights.push(viewport.height);
+    rotations.push(page.rotate);
   }
 
-  return { pages: previewDocument.numPages, widths, heights };
+  return { pages: previewDocument.numPages, widths, heights, rotations };
+}
+
+function getSourceBytes() {
+  if (!sourceBytes) {
+    throw new Error("Unggah PDF terlebih dahulu.");
+  }
+  return sourceBytes.slice();
 }
 
 async function renderPage(pageNumber, scale) {
@@ -286,10 +295,54 @@ async function signDocument({ signatureBlob, placements, textFields, signerName 
   return signPdfBytes(sourceBytes, { signatureBytes, placements, textFields, signerName });
 }
 
+export async function assemblePdfPages(sourceBytesList, pageEntries) {
+  if (!Array.isArray(sourceBytesList) || sourceBytesList.length === 0) {
+    throw new Error("Tambahkan setidaknya satu PDF.");
+  }
+  if (!Array.isArray(pageEntries) || pageEntries.length === 0) {
+    throw new Error("PDF hasil harus memiliki setidaknya satu halaman.");
+  }
+
+  const output = PDF.create();
+  const documents = new Map();
+
+  for (const entry of pageEntries) {
+    if (
+      !Number.isInteger(entry.fileIndex) ||
+      entry.fileIndex < 0 ||
+      entry.fileIndex >= sourceBytesList.length
+    ) {
+      throw new RangeError("Referensi file PDF tidak valid.");
+    }
+    let source = documents.get(entry.fileIndex);
+    if (!source) {
+      source = await PDF.load(sourceBytesList[entry.fileIndex].slice());
+      documents.set(entry.fileIndex, source);
+    }
+    if (
+      !Number.isInteger(entry.pageIndex) ||
+      entry.pageIndex < 0 ||
+      entry.pageIndex >= source.getPages().length
+    ) {
+      throw new RangeError("Referensi halaman PDF tidak valid.");
+    }
+    if (![0, 90, 180, 270].includes(entry.rotation)) {
+      throw new RangeError("Rotasi halaman PDF tidak valid.");
+    }
+
+    const [page] = await output.copyPagesFrom(source, [entry.pageIndex]);
+    page.setRotation(entry.rotation);
+  }
+
+  return output.save();
+}
+
 if (typeof window !== "undefined") {
   window.DocuTrustSigning = {
     loadDocument,
     renderPage,
+    getSourceBytes,
     signDocument,
+    assemblePdfPages,
   };
 }
