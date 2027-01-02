@@ -185,6 +185,8 @@ def main():
     static_dir = OUTPUT / "static"
     for filename in (
         "app.css",
+        "analytics.js",
+        "analytics-dashboard.js",
         "compress.js",
         "organize.js",
         "sign.js",

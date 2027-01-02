@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Analytics - DocuTrust</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <script src="/static/theme.js"></script>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-theme-page>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
+    <div class="topbar-actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Theme" aria-pressed="false">◐</button>
+      <form method="post" action="/analytics/logout"><button class="secondary" type="submit">Keluar</button></form>
+    </div>
+  </header>
+  <main class="container analytics-dashboard">
+    <div class="analytics-heading">
+      <div><p class="eyebrow">Private dashboard</p><h1>Analytics</h1></div>
+      <label>Periode
+        <select id="analyticsDays">
+          <option value="7">7 hari</option>
+          <option value="30" selected>30 hari</option>
+          <option value="365">1 tahun</option>
+          <option value="all">Semua waktu</option>
+        </select>
+      </label>
+    </div>
+    <section class="analytics-cards">
+      <article class="analytics-card"><span>Pengunjung unik</span><strong id="metricVisitors">0</strong></article>
+      <article class="analytics-card"><span>Page view</span><strong id="metricPageView">0</strong></article>
+      <article class="analytics-card"><span>Berhasil tandatangan</span><strong id="metricSignSuccess">0</strong></article>
+      <article class="analytics-card"><span>Kompresi berhasil</span><strong id="metricCompressSuccess">0</strong></article>
+      <article class="analytics-card"><span>Kegagalan kompresi</span><strong id="metricCompressError">0</strong></article>
+    </section>
+    <section class="panel analytics-table-panel">
+      <h2>Ringkasan event</h2>
+      <div class="analytics-table-wrap">
+        <table class="analytics-table">
+          <thead><tr><th>Event</th><th>Jumlah</th></tr></thead>
+          <tbody id="analyticsRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="app-footer">DocuTrust Analytics</footer>
+  <script src="/static/analytics-dashboard.js"></script>
+</body>
+</html>

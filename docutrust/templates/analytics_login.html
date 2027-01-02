@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Analytics - DocuTrust</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <script src="/static/theme.js"></script>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-theme-page>
+  <main class="container narrow analytics-login">
+    <a class="brand analytics-login-brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
+    <section class="panel analytics-login-card">
+      <p class="eyebrow">Private dashboard</p>
+      <h1>DocuTrust Analytics</h1>
+      <p>Masukkan password untuk melihat statistik penggunaan.</p>
+      {% if error %}<div class="status error">{{ error }}</div>{% endif %}
+      <form method="post" action="/analytics" class="analytics-form">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+        <button class="primary" type="submit">Buka dashboard</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -149,8 +149,10 @@
       download.href = outputUrl;
       download.download = selectedFile.name.replace(/\.pdf$/i, "") + "-compressed.pdf";
       result.hidden = false;
+      if (window.DocuTrustAnalytics) window.DocuTrustAnalytics.track("pdf_compress_success");
     } catch (error) {
       setStatus(`${app.dataset.errorPrefix}${error.message}`, "error");
+      if (window.DocuTrustAnalytics) window.DocuTrustAnalytics.track("pdf_compress_error");
     } finally {
       progress.hidden = true;
       isProcessing = false;

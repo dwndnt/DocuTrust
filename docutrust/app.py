@@ -6,10 +6,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 import datetime
+import sqlite3
+import secrets
 from PIL import Image
 
 import fitz
-from flask import Flask, jsonify, redirect, render_template, request, send_file
+from flask import Flask, jsonify, redirect, render_template, request, send_file, session
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -24,6 +26,63 @@ APP_VERSION = "1.0.0"
 APP_AUTHOR = "Dewan Dinata"
 APP_HANDLE = "@dwndnt"
 APP_YEAR = "2026"
+ANALYTICS_PASSWORD = os.environ.get("DOCUTRUST_ANALYTICS_PASSWORD", "docu123")
+ANALYTICS_EVENTS = {
+    "page_view",
+    "pdf_sign_open",
+    "pdf_sign_success",
+    "pdf_compress_open",
+    "pdf_compress_success",
+    "pdf_compress_error",
+}
+
+app.secret_key = os.environ.get("DOCUTRUST_SECRET_KEY", "docutrust-dev-change-me")
+
+
+def analytics_db_path():
+    return Path(os.environ.get("DOCUTRUST_ANALYTICS_DB", Path(app.instance_path) / "analytics.db"))
+
+
+def analytics_connect():
+    db_path = analytics_db_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(db_path)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def init_analytics_db():
+    with analytics_connect() as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS analytics_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event TEXT NOT NULL,
+                visitor_key TEXT NOT NULL DEFAULT '',
+                occurred_at TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_analytics_event_time ON analytics_events(event, occurred_at)"
+        )
+
+
+def record_analytics_event(event, visitor_key=""):
+    if event not in ANALYTICS_EVENTS:
+        return False
+    clean_visitor_key = "".join(
+        char for char in str(visitor_key or "")[:36] if char.isalnum() or char == "-"
+    )
+    with analytics_connect() as connection:
+        connection.execute(
+            "INSERT INTO analytics_events(event, visitor_key, occurred_at) VALUES (?, ?, ?)",
+            (event, clean_visitor_key, datetime.datetime.now(datetime.timezone.utc).isoformat()),
+        )
+    return True
+
+
+init_analytics_db()
 
 
 @app.context_processor
@@ -35,6 +94,10 @@ def inject_i18n():
         "t": lambda key: translate(locale, key),
         "language_switch_prefix": "/set-language/",
         "language_switch_suffix": "",
+        "goatcounter_url": os.environ.get(
+            "DOCUTRUST_GOATCOUNTER_URL",
+            "https://dwndnt.goatcounter.com/count",
+        ),
     }
 
 
@@ -342,6 +405,7 @@ def sign_pdf():
             pdf_signer.sign_pdf(writer, existing_fields_only=True, output=output)
             current_input = output.getvalue()
 
+        record_analytics_event("pdf_sign_success")
         return send_file(
             io.BytesIO(current_input),
             as_attachment=True,
@@ -410,6 +474,114 @@ def app_version():
 @app.get("/api/health")
 def health():
     return jsonify(status="ok", app=APP_NAME, version=APP_VERSION)
+
+
+@app.post("/api/analytics/event")
+def api_analytics_event():
+    payload = request.get_json(silent=True) or {}
+    event = str(payload.get("event") or "")
+    if not record_analytics_event(event, payload.get("visitor_key")):
+        return jsonify(error="Event analytics tidak valid."), 400
+    return jsonify(ok=True)
+
+
+@app.get("/analytics")
+def analytics_page():
+    if not session.get("docutrust_analytics_authenticated"):
+        return render_template("analytics_login.html")
+    return render_template("analytics.html")
+
+
+@app.post("/analytics")
+def analytics_login():
+    password = request.form.get("password", "")
+    if secrets.compare_digest(password, ANALYTICS_PASSWORD):
+        session["docutrust_analytics_authenticated"] = True
+        return redirect("/analytics")
+    return render_template("analytics_login.html", error="Password salah."), 401
+
+
+@app.post("/analytics/logout")
+def analytics_logout():
+    session.pop("docutrust_analytics_authenticated", None)
+    return redirect("/analytics")
+
+
+@app.get("/api/analytics/stats")
+def api_analytics_stats():
+    if not session.get("docutrust_analytics_authenticated"):
+        return jsonify(error="Autentikasi diperlukan."), 401
+
+    days = request.args.get("days", "30")
+    if days not in ("7", "30", "365", "all"):
+        days = "30"
+
+    cutoff = None
+    if days != "all":
+        cutoff = (
+            datetime.datetime.now(datetime.timezone.utc)
+            - datetime.timedelta(days=int(days))
+        ).isoformat()
+
+    with analytics_connect() as connection:
+        if cutoff:
+            rows = connection.execute(
+                "SELECT event, COUNT(*) AS count FROM analytics_events WHERE occurred_at >= ? GROUP BY event",
+                (cutoff,),
+            ).fetchall()
+            daily_rows = connection.execute(
+                """
+                SELECT substr(occurred_at, 1, 10) AS day, event, COUNT(*) AS count
+                FROM analytics_events
+                WHERE occurred_at >= ?
+                GROUP BY day, event
+                ORDER BY day ASC
+                """,
+                (cutoff,),
+            ).fetchall()
+            visitor_row = connection.execute(
+                """
+                SELECT COUNT(DISTINCT visitor_key) AS count
+                FROM analytics_events
+                WHERE occurred_at >= ? AND visitor_key != ''
+                """,
+                (cutoff,),
+            ).fetchone()
+        else:
+            rows = connection.execute(
+                "SELECT event, COUNT(*) AS count FROM analytics_events GROUP BY event"
+            ).fetchall()
+            daily_rows = connection.execute(
+                """
+                SELECT substr(occurred_at, 1, 10) AS day, event, COUNT(*) AS count
+                FROM analytics_events
+                GROUP BY day, event
+                ORDER BY day ASC
+                """
+            ).fetchall()
+            visitor_row = connection.execute(
+                """
+                SELECT COUNT(DISTINCT visitor_key) AS count
+                FROM analytics_events
+                WHERE visitor_key != ''
+                """
+            ).fetchone()
+
+    counts = {event: 0 for event in ANALYTICS_EVENTS}
+    for row in rows:
+        counts[row["event"]] = row["count"]
+
+    daily = {}
+    for row in daily_rows:
+        day = daily.setdefault(row["day"], {event: 0 for event in ANALYTICS_EVENTS})
+        day[row["event"]] = row["count"]
+
+    return jsonify(
+        days=days,
+        counts=counts,
+        daily=[{"day": day, **values} for day, values in daily.items()],
+        unique_visitors=visitor_row["count"] if visitor_row else 0,
+    )
 
 
 if __name__ == "__main__":

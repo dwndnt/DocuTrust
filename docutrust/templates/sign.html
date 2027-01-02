@@ -7,7 +7,7 @@
   <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
+<body data-analytics-page="pdf_sign_open">
   <header class="topbar"><a class="brand" href="/"><img src="/static/docutrust-logo.svg" alt="DocuTrust" class="brand-logo"></a>
     <div class="topbar-actions">
       <button class="theme-toggle" type="button" data-theme-toggle aria-label="{{ t('theme_toggle') }}" aria-pressed="false">◐</button>
@@ -65,5 +65,7 @@
   <script>window.DOCUTRUST_STATIC_ROOT="{{ static_root }}";</script>
   {% if signing_bundle_available %}<script src="{{ static_root }}sign-client.bundle.js"></script>{% endif %}
   <script src="{{ static_root }}sign.js"></script>
+  <script>window.DOCUTRUST_GOATCOUNTER_URL={{ goatcounter_url|tojson }};</script>
+  <script src="{{ static_root }}analytics.js"></script>
 </body>
 </html>

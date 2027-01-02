@@ -375,6 +375,7 @@ document.getElementById("signPdf").onclick=async()=>{
       setStatus(`PDF ditandatangani di browser. Peringatan: ${result.warnings.join("; ")}`,"warning");
     }else{
       setStatus("PDF berhasil ditandatangani di browser dengan PAdES ephemeral.","success");
+      if(window.DocuTrustAnalytics)window.DocuTrustAnalytics.track("pdf_sign_success");
     }
   }catch(error){
     setStatus(error.message||"Penandatanganan client-side gagal.","error");

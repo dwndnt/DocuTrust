@@ -45,6 +45,8 @@ jobs:
 
       - name: Build static PDF tools site
         run: python -m scripts.build_static_site
+        env:
+          DOCUTRUST_GOATCOUNTER_URL: https://dwndnt.goatcounter.com/count
 
       - uses: actions/configure-pages@v5
 

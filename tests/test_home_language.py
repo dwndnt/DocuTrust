@@ -1,6 +1,8 @@
 import unittest
+import os
+import tempfile
 
-from docutrust.app import app
+from docutrust.app import app, init_analytics_db
 from docutrust.i18n import SUPPORTED_LOCALES, translate
 from scripts.build_static_site import (
     build_compress_page,
@@ -12,6 +14,23 @@ from scripts.build_static_site import (
 
 
 class HomeLanguageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.analytics_directory = tempfile.TemporaryDirectory()
+        cls.previous_analytics_db = os.environ.get("DOCUTRUST_ANALYTICS_DB")
+        os.environ["DOCUTRUST_ANALYTICS_DB"] = os.path.join(
+            cls.analytics_directory.name, "analytics.db"
+        )
+        init_analytics_db()
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.previous_analytics_db is None:
+            os.environ.pop("DOCUTRUST_ANALYTICS_DB", None)
+        else:
+            os.environ["DOCUTRUST_ANALYTICS_DB"] = cls.previous_analytics_db
+        cls.analytics_directory.cleanup()
+
     def setUp(self):
         self.client = app.test_client()
 
@@ -91,6 +110,35 @@ class HomeLanguageTests(unittest.TestCase):
                 self.assertIn('id="processing"', html)
                 self.assertIn('id="deployment"', html)
                 self.assertIn('id="limits"', html)
+
+    def test_analytics_requires_password_and_records_events(self):
+        protected = self.client.get("/api/analytics/stats")
+        self.assertEqual(protected.status_code, 401)
+
+        login = self.client.post("/analytics", data={"password": "docu123"})
+        self.assertEqual(login.status_code, 302)
+
+        event = self.client.post(
+            "/api/analytics/event",
+            json={"event": "pdf_compress_success", "visitor_key": "visitor-123"},
+        )
+        self.assertEqual(event.status_code, 200)
+
+        stats = self.client.get("/api/analytics/stats?days=30")
+        self.assertEqual(stats.status_code, 200)
+        data = stats.get_json()
+        self.assertEqual(data["counts"]["pdf_compress_success"], 1)
+        self.assertEqual(data["unique_visitors"], 1)
+
+    def test_analytics_rejects_unknown_event_and_wrong_password(self):
+        bad_event = self.client.post(
+            "/api/analytics/event",
+            json={"event": "not_a_real_event"},
+        )
+        self.assertEqual(bad_event.status_code, 400)
+
+        login = self.client.post("/analytics", data={"password": "wrong"})
+        self.assertEqual(login.status_code, 401)
 
     def test_static_language_picker_navigates_to_matching_pages(self):
         home = build_home_page("en", "../", "../")
